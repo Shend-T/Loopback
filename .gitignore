@@ -1,4 +1,5 @@
 TODO.md
+plan.md
 
 # frontend
 node_modules/
@@ -489,3 +490,4 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+

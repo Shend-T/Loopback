@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using backend.Data;
 using backend.Middleware;
+using backend.Models.Seeders;
 using backend.Services.Auth;
 using backend.Services.Invites;
 using backend.Services.Issues;
@@ -66,6 +67,13 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await Seeder.SeedAsync(db);
+}
 
 app.UseCors("frontend");
 
