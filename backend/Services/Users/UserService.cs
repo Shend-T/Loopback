@@ -20,7 +20,7 @@ public class UserService : IUserService
         return await _db
             .Users.AsNoTracking()
             .OrderBy(u => u.Id)
-            .Select(u => new UserResponse(u.Id, u.OrganizationId, u.Email, u.Role))
+            .Select(u => ToUserResponse(u))
             .ToListAsync(ct);
     }
 
@@ -29,7 +29,7 @@ public class UserService : IUserService
         return await _db
             .Users.AsNoTracking()
             .Where(u => u.Id == id)
-            .Select(u => new UserResponse(u.Id, u.OrganizationId, u.Email, u.Role))
+            .Select(u => ToUserResponse(u))
             .FirstOrDefaultAsync();
     }
 
@@ -70,7 +70,7 @@ public class UserService : IUserService
             );
         }
 
-        return new UserResponse(user.Id, user.OrganizationId, user.Email, user.Role);
+        return ToUserResponse(user);
     }
 
     public async Task<UserResponse> UpdateAsync(
@@ -144,7 +144,7 @@ public class UserService : IUserService
             );
         }
 
-        return new UserResponse(user.Id, user.OrganizationId, user.Email, user.Role);
+        return ToUserResponse(user);
     }
 
     private async Task<bool> IsPlatformAdminAsync(CallerContext caller, CancellationToken ct)
@@ -231,4 +231,7 @@ public class UserService : IUserService
 
         return false;
     }
+
+    private static UserResponse ToUserResponse(User user) =>
+        new UserResponse(user.Id, user.OrganizationId, user.Email, user.Role);
 }
