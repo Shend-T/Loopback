@@ -5,6 +5,7 @@ using backend.Exceptions;
 using backend.Models;
 using backend.Services.Tokens;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace backend.Services.Invites;
 
@@ -13,12 +14,19 @@ public class InviteService : IInviteService
     private readonly AppDbContext _db;
     private readonly ITokenService _tokenService;
     private readonly IConfiguration _config;
+    private readonly SecurityOptions _security;
 
-    public InviteService(AppDbContext db, ITokenService tokenService, IConfiguration config)
+    public InviteService(
+        AppDbContext db,
+        ITokenService tokenService,
+        IConfiguration config,
+        IOptions<SecurityOptions> security
+    )
     {
         _db = db;
         _tokenService = tokenService;
         _config = config;
+        _security = security.Value;
     }
 
     public async Task<InviteUserResponse> CreateAsync(
@@ -60,7 +68,7 @@ public class InviteService : IInviteService
         iU.Role = request.Role;
         iU.InvitedById = caller.Id;
         iU.TokenHash = _tokenService.HashToken(rawToken);
-        iU.ExpiryDate = DateTimeOffset.UtcNow.AddDays(7);
+        iU.ExpiryDate = DateTimeOffset.UtcNow.AddDays(_security.InviteDays);
 
         await _db.SaveChangesAsync(ct);
 

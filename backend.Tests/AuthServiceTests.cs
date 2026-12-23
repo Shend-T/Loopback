@@ -1,9 +1,11 @@
+using backend.Auth;
 using backend.Data;
 using backend.DTOs.Auth;
 using backend.Services.Auth;
 using backend.Services.Tokens;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace backend.Tests;
 
@@ -27,7 +29,11 @@ public class AuthServiceTests
             )
             .Build();
 
-        return new AuthService(new AppDbContext(options), new TokenService(config));
+        return new AuthService(
+            new AppDbContext(options),
+            new TokenService(config),
+            Options.Create(new SecurityOptions())
+        );
     }
 
     [Fact]

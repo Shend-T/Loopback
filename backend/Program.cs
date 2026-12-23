@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using System.Text.Json.Serialization;
+using backend.Auth;
 using backend.Data;
 using backend.Middleware;
 using backend.Models.Seeders;
@@ -58,6 +59,8 @@ builder
     });
 
 builder.Services.AddOpenApi();
+
+builder.Services.Configure<SecurityOptions>(builder.Configuration.GetSection("Security"));
 
 builder.Services.AddScoped<IOrganizationService, OrganizationService>();
 builder.Services.AddScoped<IUserService, UserService>();

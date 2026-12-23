@@ -1,3 +1,4 @@
+using backend.Auth;
 using backend.Data;
 using backend.DTOs.Auth;
 using backend.DTOs.Invites;
@@ -5,6 +6,7 @@ using backend.Exceptions;
 using backend.Models;
 using backend.Services.Tokens;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace backend.Services.Auth;
@@ -13,11 +15,17 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
     private readonly ITokenService _tokenService;
+    private readonly SecurityOptions _security;
 
-    public AuthService(AppDbContext db, ITokenService tokenService)
+    public AuthService(
+        AppDbContext db,
+        ITokenService tokenService,
+        IOptions<SecurityOptions> security
+    )
     {
         _db = db;
         _tokenService = tokenService;
+        _security = security.Value;
     }
 
     public async Task<LoginResponse> RegisterAsync(RegisterRequest request, CancellationToken ct)
@@ -38,7 +46,10 @@ public class AuthService : IAuthService
         {
             Organization = new Organization { Name = request.OrganizationName },
             Email = request.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                request.Password,
+                workFactor: _security.PasswordWorkFactor
+            ),
             Role = UserRole.Admin,
         };
         _db.Users.Add(user);
@@ -122,7 +133,10 @@ public class AuthService : IAuthService
         {
             OrganizationId = invite.OrganizationId,
             Email = invite.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                request.Password,
+                workFactor: _security.PasswordWorkFactor
+            ),
             Role = invite.Role,
         };
         _db.Users.Add(user);
@@ -156,7 +170,7 @@ public class AuthService : IAuthService
             {
                 UserId = User.Id,
                 TokenHash = _tokenService.HashToken(refreshToken),
-                ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
+                ExpiresAt = DateTimeOffset.UtcNow.AddDays(_security.RefreshTokenDays),
             }
         );
 

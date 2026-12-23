@@ -5,6 +5,7 @@ using backend.DTOs.Users;
 using backend.Exceptions;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace backend.Services.Users;
@@ -12,8 +13,13 @@ namespace backend.Services.Users;
 public class UserService : IUserService
 {
     private readonly AppDbContext _db;
+    private readonly SecurityOptions _security;
 
-    public UserService(AppDbContext db) => _db = db;
+    public UserService(AppDbContext db, IOptions<SecurityOptions> security)
+    {
+        _db = db;
+        _security = security.Value;
+    }
 
     public async Task<IReadOnlyList<UserResponse>> GetAllAsync(CancellationToken ct)
     {
@@ -51,7 +57,10 @@ public class UserService : IUserService
         {
             OrganizationId = request.OrganizationId,
             Email = request.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                request.Password,
+                workFactor: _security.RefreshTokenDays
+            ),
             Role = request.Role,
         };
         _db.Users.Add(user);
@@ -106,7 +115,10 @@ public class UserService : IUserService
 
         if (!string.IsNullOrEmpty(request.Password))
         {
-            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12);
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                request.Password,
+                workFactor: _security.RefreshTokenDays
+            );
 
             var tokens = await _db
                 .RefreshTokens.Where(t => t.UserId == user.Id && t.RevokedAt == null)
