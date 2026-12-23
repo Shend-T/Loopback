@@ -1,7 +1,5 @@
-using System.Security.Claims;
 using backend.Auth;
 using backend.DTOs.Issues;
-using backend.Models;
 using backend.Services.Issues;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,11 +18,7 @@ public class IssueController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<IssueResponse>>> GetAll(CancellationToken ct)
     {
-        var caller = new CallerContext(
-            Id: int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            OrganizationId: int.Parse(User.FindFirstValue("organizationId")!),
-            Role: Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!)
-        );
+        var caller = User.ToCallerContext();
 
         return Ok(await _service.GetAllAsync(caller, ct));
     }
@@ -35,11 +29,7 @@ public class IssueController : ControllerBase
         CancellationToken ct
     )
     {
-        var caller = new CallerContext(
-            Id: int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            OrganizationId: int.Parse(User.FindFirstValue("organizationId")!),
-            Role: Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!)
-        );
+        var caller = User.ToCallerContext();
 
         return Ok(await _service.GetUserIssuesAsync(caller, ct));
     }
@@ -51,11 +41,7 @@ public class IssueController : ControllerBase
         CancellationToken ct
     )
     {
-        var caller = new CallerContext(
-            Id: int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            OrganizationId: int.Parse(User.FindFirstValue("organizationId")!),
-            Role: Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!)
-        );
+        var caller = User.ToCallerContext();
 
         return Ok(await _service.CreateAsync(request, caller, ct));
     }

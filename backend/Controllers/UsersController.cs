@@ -1,8 +1,5 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using backend.Auth;
 using backend.DTOs.Users;
-using backend.Models;
 using backend.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,11 +40,7 @@ public class UsersController : ControllerBase
         CancellationToken ct
     )
     {
-        var caller = new CallerContext(
-            Id: int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            OrganizationId: int.Parse(User.FindFirstValue("organizationId")!),
-            Role: Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!)
-        );
+        var caller = User.ToCallerContext();
 
         return Ok(await _service.UpdateAsync(id, req, caller, ct));
     }
@@ -56,11 +49,7 @@ public class UsersController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        var caller = new CallerContext(
-            Id: int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            OrganizationId: int.Parse(User.FindFirstValue("organizationId")!),
-            Role: Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!)
-        );
+        var caller = User.ToCallerContext();
 
         await _service.DeleteAsync(id, caller, ct);
         return NoContent();

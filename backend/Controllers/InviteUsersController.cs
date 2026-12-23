@@ -1,7 +1,5 @@
-using System.Security.Claims;
 using backend.Auth;
 using backend.DTOs.Invites;
-using backend.Models;
 using backend.Services.Invites;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,11 +21,7 @@ public class InviteUsersController : ControllerBase
         CancellationToken ct
     )
     {
-        var caller = new CallerContext(
-            Id: int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            OrganizationId: int.Parse(User.FindFirstValue("organizationId")!),
-            Role: Enum.Parse<UserRole>(User.FindFirstValue(ClaimTypes.Role)!)
-        );
+        var caller = User.ToCallerContext();
 
         return Ok(await _service.CreateAsync(request, caller, ct));
     }
