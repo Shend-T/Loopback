@@ -1,9 +1,6 @@
-using System.Security.Cryptography;
-using System.Text;
 using backend.Data;
 using backend.DTOs.Auth;
 using backend.DTOs.Invites;
-using backend.DTOs.Users;
 using backend.Exceptions;
 using backend.Models;
 using backend.Services.Tokens;
@@ -60,20 +57,7 @@ public class AuthService : IAuthService
             );
         }
 
-        var accessToken = _tokenService.GenerateAccessToken(user);
-        var refreshToken = _tokenService.GenerateRefreshToken();
-
-        _db.RefreshTokens.Add(
-            new RefreshToken
-            {
-                UserId = user.Id,
-                TokenHash = _tokenService.HashToken(refreshToken),
-                ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
-            }
-        );
-        await _db.SaveChangesAsync(ct);
-
-        return new LoginResponse(accessToken, refreshToken);
+        return await AddRefreshToken(user, ct);
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct)
@@ -90,20 +74,7 @@ public class AuthService : IAuthService
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             throw new UnauthorizedException("Invalid email or password.");
 
-        var accessToken = _tokenService.GenerateAccessToken(user);
-        var refreshToken = _tokenService.GenerateRefreshToken();
-
-        _db.RefreshTokens.Add(
-            new RefreshToken
-            {
-                UserId = user.Id,
-                TokenHash = _tokenService.HashToken(refreshToken),
-                ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
-            }
-        );
-        await _db.SaveChangesAsync(ct);
-
-        return new LoginResponse(accessToken, refreshToken);
+        return await AddRefreshToken(user, ct);
     }
 
     public async Task<LoginResponse> RefreshAsync(RefreshRequest request, CancellationToken ct)
@@ -119,20 +90,7 @@ public class AuthService : IAuthService
 
         stored.RevokedAt = DateTimeOffset.UtcNow;
 
-        var accessToken = _tokenService.GenerateAccessToken(stored.User);
-        var newRefreshToken = _tokenService.GenerateRefreshToken();
-
-        _db.RefreshTokens.Add(
-            new RefreshToken
-            {
-                UserId = stored.User.Id,
-                TokenHash = _tokenService.HashToken(newRefreshToken),
-                ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
-            }
-        );
-        await _db.SaveChangesAsync(ct);
-
-        return new LoginResponse(accessToken, newRefreshToken);
+        return await AddRefreshToken(stored.User, ct);
     }
 
     public async Task LogoutAsync(string refreshToken, CancellationToken ct)
@@ -184,17 +142,24 @@ public class AuthService : IAuthService
             );
         }
 
-        var accessToken = _tokenService.GenerateAccessToken(user);
+        return await AddRefreshToken(user, ct);
+    }
+
+    // Helper method
+    private async Task<LoginResponse> AddRefreshToken(User User, CancellationToken ct)
+    {
+        var accessToken = _tokenService.GenerateAccessToken(User);
         var refreshToken = _tokenService.GenerateRefreshToken();
 
         _db.RefreshTokens.Add(
             new RefreshToken
             {
-                UserId = user.Id,
+                UserId = User.Id,
                 TokenHash = _tokenService.HashToken(refreshToken),
                 ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
             }
         );
+
         await _db.SaveChangesAsync(ct);
 
         return new LoginResponse(accessToken, refreshToken);
